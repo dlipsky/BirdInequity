@@ -18,7 +18,12 @@ library(lme4)
 library(MuMIn)
 library(ragg)
 
-setwd("/path/to/BirdInequity")
+# Paths. Run the scripts from the repository root. The defaults below are the
+# folders used for the paper; demo/run_demo.R points them to the demo data.
+DATA_DIR  <- Sys.getenv("BIRDINEQUITY_DATA_DIR",  "data_2025")
+ELTON_DIR <- Sys.getenv("BIRDINEQUITY_ELTON_DIR", "Elton1.0")
+OUT_DIR   <- Sys.getenv("BIRDINEQUITY_OUT_DIR",   ".")
+dir.create(file.path(OUT_DIR, "figures"), recursive = TRUE, showWarnings = FALSE)
 
 # -- KEY SWITCHES -------------------------------------------------------------
 REFIT_GLMM     <- FALSE
@@ -35,9 +40,9 @@ RECENT_END   <- 2023
 # 2.  LOAD DATA
 # =============================================================================
 
-results <- read.csv("data_2025/RouteMetrics_2025_diet.csv")
+results <- read.csv(file.path(DATA_DIR, "RouteMetrics_2025_diet.csv"))
 
-weather <- read.csv("data_2025/Weather.csv") %>%
+weather <- read.csv(file.path(DATA_DIR, "Weather.csv")) %>%
   mutate(Route_unique = paste(CountryNum, StateNum, Route, RPID, sep = "_")) %>%
   rename(Observer = ObsN)
 
@@ -226,8 +231,8 @@ all_glmm_beta <- list()
 
 for (cfg in figure_configs) {
 
-  cache_raw    <- paste0("glmm_cache_from", cfg$year_min, "_raw",    link_tag, ".rds")
-  cache_zscore <- paste0("glmm_cache_from", cfg$year_min, "_zscore", link_tag, ".rds")
+  cache_raw    <- file.path(OUT_DIR, paste0("glmm_cache_from", cfg$year_min, "_raw",    link_tag, ".rds"))
+  cache_zscore <- file.path(OUT_DIR, paste0("glmm_cache_from", cfg$year_min, "_zscore", link_tag, ".rds"))
 
   if (!REFIT_GLMM && file.exists(cache_raw) && file.exists(cache_zscore)) {
     message("Loading cached GLMMs [", cfg$label, "]: ", cache_raw)
@@ -422,7 +427,7 @@ for (cfg in figure_configs) {
     plot_annotation(tag_levels = "A") &
     theme(plot.tag = element_text(size = 13, face = "bold"))
 
-  base_name <- file.path("figures", paste0("figure_1_", cfg$label, bool_suffix))
+  base_name <- file.path(OUT_DIR, "figures", paste0("figure_1_", cfg$label, bool_suffix))
 
   ggsave(paste0(base_name, ".pdf"), fig,
          width = cfg$width, height = cfg$height, device = cairo_pdf)
@@ -489,7 +494,7 @@ for (cfg in figure_configs) {
     E_diet     = "Energy demand"
   )
 
-  out_file <- paste0("figure1_GLMM_stats_", cfg$label, bool_suffix, ".csv")
+  out_file <- file.path(OUT_DIR, paste0("figure1_GLMM_stats_", cfg$label, bool_suffix, ".csv"))
   write.csv(stats_tbl, out_file, row.names = FALSE, fileEncoding = "UTF-8")
   message("Stats saved: ", out_file)
   print(stats_tbl, row.names = FALSE)

@@ -12,7 +12,12 @@ library(ggplot2)
 library(scales)
 library(patchwork)
 
-setwd("...")
+# Paths. Run the scripts from the repository root. The defaults below are the
+# folders used for the paper; demo/run_demo.R points them to the demo data.
+DATA_DIR  <- Sys.getenv("BIRDINEQUITY_DATA_DIR",  "data_2025")
+ELTON_DIR <- Sys.getenv("BIRDINEQUITY_ELTON_DIR", "Elton1.0")
+OUT_DIR   <- Sys.getenv("BIRDINEQUITY_OUT_DIR",   ".")
+dir.create(file.path(OUT_DIR, "figures"), recursive = TRUE, showWarnings = FALSE)
 
 # --- Parameters --------------------------------------------------------------
 split_year        <- 1994    # year used to split pre/post periods
@@ -23,7 +28,7 @@ suffix <- "fullseries"       # used in output filenames
 
 
 # --- Load & filter data ------------------------------------------------------
-results <- read.csv("data_2025/RouteMetrics_2025_diet.csv")
+results <- read.csv(file.path(DATA_DIR, "RouteMetrics_2025_diet.csv"))
 
 if (exclude_early_years) {
   results <- results %>% filter(!Year %in% c(1966, 1967))
@@ -188,9 +193,9 @@ fig4_combined <- ggplot(MeanGini_year,
   labs(x = "log(Individual energy demand, J / route / ind)",
        y = "log(Number of individuals, N)")
 
-ggsave(file.path("figures", paste0("figure_4_", suffix, ".pdf")),
+ggsave(file.path(OUT_DIR, "figures", paste0("figure_4_", suffix, ".pdf")),
        fig4_combined, width = 7, height = 5.5, device = cairo_pdf)
-ggsave(file.path("figures", paste0("figure_4_", suffix, ".png")),
+ggsave(file.path(OUT_DIR, "figures", paste0("figure_4_", suffix, ".png")),
        fig4_combined, width = 7, height = 5.5, dpi = 300)
 
 

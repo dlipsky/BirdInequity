@@ -17,7 +17,12 @@ library(patchwork)
 library(lme4)
 library(MuMIn)
 
-setwd("...")
+# Paths. Run the scripts from the repository root. The defaults below are the
+# folders used for the paper; demo/run_demo.R points them to the demo data.
+DATA_DIR  <- Sys.getenv("BIRDINEQUITY_DATA_DIR",  "data_2025")
+ELTON_DIR <- Sys.getenv("BIRDINEQUITY_ELTON_DIR", "Elton1.0")
+OUT_DIR   <- Sys.getenv("BIRDINEQUITY_OUT_DIR",   ".")
+dir.create(file.path(OUT_DIR, "figures"), recursive = TRUE, showWarnings = FALSE)
 
 # -- KEY SWITCHES -------------------------------------------------------------
 REFIT_GLMM    <- FALSE
@@ -69,9 +74,9 @@ theme_set(pub_theme)
 # 3.  LOAD DATA
 # =============================================================================
 
-results <- read.csv("data_2025/RouteMetrics_2025_diet.csv")
+results <- read.csv(file.path(DATA_DIR, "RouteMetrics_2025_diet.csv"))
 
-weather <- read.csv("data_2025/Weather.csv") %>%
+weather <- read.csv(file.path(DATA_DIR, "Weather.csv")) %>%
   mutate(Route_unique = paste(CountryNum, StateNum, Route, RPID, sep = "_")) %>%
   rename(Observer = ObsN)
 
@@ -301,8 +306,8 @@ fit_diet_zscore <- function(yvar, diet, use_log) {
 # =============================================================================
 
 link_tag     <- if (LOG_TRANSFORM) "_logtransform" else "_idlink"
-cache_raw    <- paste0("glmm_fig3_cache_from", GLMM_START, "_raw",    link_tag, ".rds")
-cache_zscore <- paste0("glmm_fig3_cache_from", GLMM_START, "_zscore", link_tag, ".rds")
+cache_raw    <- file.path(OUT_DIR, paste0("glmm_fig3_cache_from", GLMM_START, "_raw",    link_tag, ".rds"))
+cache_zscore <- file.path(OUT_DIR, paste0("glmm_fig3_cache_from", GLMM_START, "_zscore", link_tag, ".rds"))
 
 if (!REFIT_GLMM && file.exists(cache_raw) && file.exists(cache_zscore)) {
 
@@ -473,7 +478,7 @@ fig3 <- wrap_plots(plots, ncol = 2) +
   plot_layout(guides = "collect") &
   theme(legend.position = "right")
 
-base_name <- file.path("figures", paste0("figure_3", bool_suffix))
+base_name <- file.path(OUT_DIR, "figures", paste0("figure_3", bool_suffix))
 
 ggsave(paste0(base_name, ".pdf"), fig3,
        width = 11, height = 13, device = cairo_pdf)
@@ -545,6 +550,6 @@ glmm_stats_fig3 <- glmm_stats_fig3 %>%
   arrange(Variable, DietGroup) %>%
   mutate(Variable = as.character(Variable))
 
-out_csv <- paste0("figure_3_GLMM_stats", bool_suffix, ".csv")
+out_csv <- file.path(OUT_DIR, paste0("figure_3_GLMM_stats", bool_suffix, ".csv"))
 write.csv(glmm_stats_fig3, out_csv, row.names = FALSE, fileEncoding = "UTF-8")
 print(glmm_stats_fig3, row.names = FALSE)

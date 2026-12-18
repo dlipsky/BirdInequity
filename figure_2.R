@@ -17,7 +17,12 @@ library(ggExtra)
 library(patchwork)   # combine panels into one figure
 library(viridis)     # perceptually uniform colour scale
 
-setwd("...")  # Set working directory to the location of this script
+# Paths. Run the scripts from the repository root. The defaults below are the
+# folders used for the paper; demo/run_demo.R points them to the demo data.
+DATA_DIR  <- Sys.getenv("BIRDINEQUITY_DATA_DIR",  "data_2025")
+ELTON_DIR <- Sys.getenv("BIRDINEQUITY_ELTON_DIR", "Elton1.0")
+OUT_DIR   <- Sys.getenv("BIRDINEQUITY_OUT_DIR",   ".")
+dir.create(file.path(OUT_DIR, "figures"), recursive = TRUE, showWarnings = FALSE)
 
 # ------------------------------------------------------------------------------
 # 2. Parameters
@@ -27,7 +32,7 @@ routes_40yrs        <- FALSE   # TRUE — keep only routes surveyed > 40 times
 # ------------------------------------------------------------------------------
 # 3. Load data
 # ------------------------------------------------------------------------------
-results <- read.csv("data_2025/RouteMetrics_2025_diet.csv")
+results <- read.csv(file.path(DATA_DIR, "RouteMetrics_2025_diet.csv"))
 
 if (routes_40yrs) {
   results <- results %>%
@@ -189,7 +194,7 @@ fig2 <- (pB + pA) / (pC + pD) +
   theme(plot.tag = element_text(size = 13, face = "bold"))
 
 ggsave(
-  filename = paste0("figures/figure_2_combined_", suffix, ".pdf"),
+  filename = file.path(OUT_DIR, "figures", paste0("figure_2_combined_", suffix, ".pdf")),
   plot     = fig2,
   width    = 10,
   height   = 8,
@@ -197,7 +202,7 @@ ggsave(
 )
 
 ggsave(
-  filename = paste0("figures/figure_2_combined_", suffix, ".png"),
+  filename = file.path(OUT_DIR, "figures", paste0("figure_2_combined_", suffix, ".png")),
   plot     = fig2,
   width    = 10,
   height   = 8,

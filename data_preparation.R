@@ -10,7 +10,10 @@
 # 1. Setup
 # ------------------------------------------------------------------------------
 
-setwd("...")
+# Paths. Run the scripts from the repository root. The defaults below are the
+# folders used for the paper; demo/run_demo.R points them to the demo data.
+DATA_DIR  <- Sys.getenv("BIRDINEQUITY_DATA_DIR",  "data_2025")
+ELTON_DIR <- Sys.getenv("BIRDINEQUITY_ELTON_DIR", "Elton1.0")
 library(dplyr)
 library(stringr)
 library(DescTools)
@@ -20,14 +23,14 @@ library(DescTools)
 # ------------------------------------------------------------------------------
 
 # Uncomment the block below to rebuild States_combined_2025.csv from raw files.
-# state_files       <- list.files("data_2025/States", pattern = "*.csv", full.names = TRUE)
+# state_files       <- list.files(file.path(DATA_DIR, "States"), pattern = "*.csv", full.names = TRUE)
 # States_combined   <- do.call(rbind, lapply(state_files, read.csv, stringsAsFactors = FALSE))
-# write.csv(States_combined, "data_2025/States_combined_2025.csv", row.names = FALSE)
+# write.csv(States_combined, file.path(DATA_DIR, "States_combined_2025.csv"), row.names = FALSE)
 
-States_combined <- read.csv("data_2025/States_combined_2025.csv")
-routes_all      <- read.csv("data_2025/Routes.csv")
-species_list    <- read.csv("data_2025/SpeciesList.csv")
-elton           <- read.csv("Elton1.0/BirdFuncDat.csv")
+States_combined <- read.csv(file.path(DATA_DIR, "States_combined_2025.csv"))
+routes_all      <- read.csv(file.path(DATA_DIR, "Routes.csv"))
+species_list    <- read.csv(file.path(DATA_DIR, "SpeciesList.csv"))
+elton           <- read.csv(file.path(ELTON_DIR, "BirdFuncDat.csv"))
 
 
 # ------------------------------------------------------------------------------
@@ -113,7 +116,7 @@ States_combined <- States_combined %>%
   filter(AOU %in% species_list$AOU) %>%
   left_join(species_elton, by = "AOU")
 
-write.csv(States_combined, "data_2025/States_combined_2025_Elton.csv", row.names = FALSE)
+write.csv(States_combined, file.path(DATA_DIR, "States_combined_2025_Elton.csv"), row.names = FALSE)
 
 # ------------------------------------------------------------------------------
 # 7. Calculate route-level Gini coefficients
@@ -136,7 +139,7 @@ for (i in seq_along(routes)) {
  
   route_data <- States_combined[States_combined$RouteDataID == routes[i], ]
  
-  state_id <- as.integer(unique(route_data$State))
+  state_id <- as.integer(unique(route_data$StateNum))
   route_id <- as.integer(unique(route_data$Route))
   counts   <- as.integer(route_data$SpeciesTotal)
   diet     <- route_data$Diet.5Cat
@@ -165,13 +168,13 @@ results_df <- as.data.frame(results)
 
 write.csv(
   results_df[, c("State", "Route", "Year", "S", "N", "GINI")],
-  "data_2025/RouteMetrics_2025.csv",
+  file.path(DATA_DIR, "RouteMetrics_2025.csv"),
   row.names = FALSE
 )
 
 write.csv(
   results_df,
-  "data_2025/RouteMetrics_2025_Elton.csv",
+  file.path(DATA_DIR, "RouteMetrics_2025_Elton.csv"),
   row.names = FALSE
 )
 
@@ -189,14 +192,14 @@ first_year_2000_routes <- route_counts %>%
   slice(1) %>%
   pull(Year)
 
-print("First year with > 2,000 surveyed routes: ", first_year_2000_routes)
+cat("First year with > 2,000 surveyed routes:", first_year_2000_routes, "\n")
 
 # ------------------------------------------------------------------------------
 # 10. Metabolic-rate summaries per route
 # ------------------------------------------------------------------------------
 # Uncomment the two lines below to reload from disk if re-running from this point.
-# results_df      <- read.csv("data_2025/RouteMetrics_2025_Elton.csv")
-# States_combined <- read.csv("data_2025/States_combined_2025_Elton.csv")
+# results_df      <- read.csv(file.path(DATA_DIR, "RouteMetrics_2025_Elton.csv"))
+# States_combined <- read.csv(file.path(DATA_DIR, "States_combined_2025_Elton.csv"))
 
 diet_groups <- c("PlantSeed", "Omnivore", "Invertebrate", "VertFishScav", "FruiNect")
 
@@ -276,6 +279,6 @@ results_df <- results_df %>%
   left_join(E_summary,    by = "RouteDataID") %>%
   left_join(route_lookup, by = "RouteDataID")
 
-write.csv(results_df, "data_2025/RouteMetrics_2025_diet.csv", row.names = FALSE)
+write.csv(results_df, file.path(DATA_DIR, "RouteMetrics_2025_diet.csv"), row.names = FALSE)
 
-print("Rows: ", nrow(results_df), " | Columns: ", ncol(results_df))
+cat("Rows:", nrow(results_df), "| Columns:", ncol(results_df), "\n")
